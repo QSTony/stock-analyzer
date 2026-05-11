@@ -1,0 +1,137 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Stock {
+  code            String   @id
+  name            String
+  sector          String
+  sectorCode      String?
+  listDate        DateTime @map("list_date")
+  totalShares     Float    @map("total_shares")
+  floatShares     Float    @map("float_shares")
+
+  quotes          Quote[]
+  klineData       KlineData[]
+  financialData   FinancialData[]
+  technicalIndicators TechnicalIndicator[]
+  news            News[]
+
+  @@map("stocks")
+}
+
+model Quote {
+  id              Int      @id @default(autoincrement())
+  stockCode       String   @map("stock_code")
+  price           Float
+  change          Float
+  changePercent   Float    @map("change_percent")
+  volume          BigInt
+  amount          BigInt
+  high            Float
+  low             Float
+  open            Float
+  preClose        Float    @map("pre_close")
+  turnover        Float
+  timestamp       DateTime @default(now())
+
+  stock           Stock    @relation(fields: [stockCode], references: [code])
+
+  @@index([stockCode, timestamp])
+  @@map("quotes")
+}
+
+model KlineData {
+  id              Int      @id @default(autoincrement())
+  stockCode       String   @map("stock_code")
+  tradeDate       DateTime @map("trade_date")
+  open            Float
+  high            Float
+  low             Float
+  close           Float
+  volume          BigInt
+  amount          BigInt
+  period          String
+
+  stock           Stock    @relation(fields: [stockCode], references: [code])
+
+  @@unique([stockCode, tradeDate, period])
+  @@map("kline_data")
+}
+
+model FinancialData {
+  id              Int      @id @default(autoincrement())
+  stockCode       String   @map("stock_code")
+  reportDate      DateTime @map("report_date")
+  revenue         Float
+  netProfit       Float    @map("net_profit")
+  roe             Float
+  pe              Float
+  pb              Float
+  grossMargin     Float    @map("gross_margin")
+  netMargin       Float    @map("net_margin")
+  debtRatio       Float    @map("debt_ratio")
+  revenueGrowth   Float    @map("revenue_growth")
+  profitGrowth    Float    @map("profit_growth")
+
+  stock           Stock    @relation(fields: [stockCode], references: [code])
+
+  @@unique([stockCode, reportDate])
+  @@map("financial_data")
+}
+
+model News {
+  id              Int      @id @default(autoincrement())
+  title           String
+  summary         String?
+  source          String
+  publishTime     DateTime @map("publish_time")
+  url             String?
+  stockCode       String?  @map("stock_code")
+
+  stock           Stock?   @relation(fields: [stockCode], references: [code])
+
+  @@index([publishTime])
+  @@map("news")
+}
+
+model TechnicalIndicator {
+  id              Int      @id @default(autoincrement())
+  stockCode       String   @map("stock_code")
+  tradeDate       DateTime @map("trade_date")
+  ma5             Float
+  ma10            Float
+  ma20            Float
+  ma60            Float
+  macd            Float
+  macdSignal      Float    @map("macd_signal")
+  macdHist        Float    @map("macd_hist")
+  kdjK            Float    @map("kdj_k")
+  kdjD            Float    @map("kdj_d")
+  kdjJ            Float    @map("kdj_j")
+  rsi             Float
+  bollUpper       Float    @map("boll_upper")
+  bollMid         Float    @map("boll_mid")
+  bollLower       Float    @map("boll_lower")
+
+  stock           Stock    @relation(fields: [stockCode], references: [code])
+
+  @@unique([stockCode, tradeDate])
+  @@map("technical_indicators")
+}
+
+model Sector {
+  code            String   @id
+  name            String
+  changePercent   Float    @map("change_percent")
+
+  @@map("sectors")
+}
